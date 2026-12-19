@@ -21,3 +21,6 @@ venv/
 # IDE
 .idea/
 .vscode/
+
+# Generated cards
+output/
