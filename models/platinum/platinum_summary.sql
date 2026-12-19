@@ -5,6 +5,7 @@ WITH
 fact_snapshots AS (
     SELECT
         track_persistent_id,
+        replay_year,
         play_count_delta,
         duration_min
     FROM {{ ref('fact_play_count_snapshot') }}
@@ -23,6 +24,7 @@ dim_tracks AS (
 joined_data AS (
     SELECT
         f.track_persistent_id,
+        f.replay_year,
         f.play_count_delta,
         f.duration_min,
         d.artist_name,
@@ -34,6 +36,8 @@ joined_data AS (
 
 summary AS (
     SELECT
+        replay_year,
+
         -- 総再生時間（分）
         SUM(
             CASE
@@ -85,6 +89,7 @@ summary AS (
             END
         ) AS unique_albums_played
     FROM joined_data
+    GROUP BY replay_year
 ),
 
 final AS (
@@ -92,3 +97,4 @@ final AS (
 )
 
 SELECT * FROM final
+ORDER BY replay_year

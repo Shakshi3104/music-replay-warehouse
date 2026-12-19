@@ -33,6 +33,13 @@ bronze_library AS (
     WHERE persistent_id IS NOT NULL
 ),
 
+artist_aliases AS (
+    SELECT
+        alias_name,
+        canonical_name
+    FROM {{ ref('artist_aliases') }}
+),
+
 -- Functional CTE
 transformed_tracks AS (
     SELECT
@@ -43,8 +50,10 @@ transformed_tracks AS (
         -- Track Info
         track_id AS itunes_track_id,
         name AS title,
-        artist AS artist_name,
-        album_artist AS album_artist_name,
+        COALESCE(artist_alias.canonical_name, b.artist) AS artist_name,
+        COALESCE(album_artist_alias.canonical_name, b.album_artist) AS album_artist_name,
+        b.artist AS artist_name_raw,
+        b.album_artist AS album_artist_name_raw,
         album AS album_name,
         genre,
         year AS release_year,
@@ -81,7 +90,11 @@ transformed_tracks AS (
         date_added AS added_at,
         location AS file_path,
         snapshot_path
-    FROM bronze_library
+    FROM bronze_library AS b
+    LEFT JOIN artist_aliases AS artist_alias
+        ON b.artist = artist_alias.alias_name
+    LEFT JOIN artist_aliases AS album_artist_alias
+        ON b.album_artist = album_artist_alias.alias_name
 ),
 
 final AS (

@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: artist_aliases
+    description: アーティスト名の表記ゆれを正規化するためのマッピング（alias_name → canonical_name）
+    columns:
+      - name: alias_name
+        description: Music.app上のアーティスト表記
+        tests:
+          - unique
+          - not_null
+      - name: canonical_name
+        description: 集計に使う正規化後のアーティスト名
+        tests:
+          - not_null

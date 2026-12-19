@@ -5,6 +5,7 @@ WITH
 fact_snapshots AS (
     SELECT
         track_persistent_id,
+        replay_year,
         play_count_delta,
         duration_min
     FROM {{ ref('fact_play_count_snapshot') }}
@@ -25,6 +26,7 @@ dim_tracks AS (
 joined_data AS (
     SELECT
         f.track_persistent_id,
+        f.replay_year,
         f.play_count_delta,
         d.title,
         d.artist_name,
@@ -37,6 +39,7 @@ joined_data AS (
 
 song_plays AS (
     SELECT
+        replay_year,
         track_persistent_id,
         title,
         artist_name,
@@ -56,6 +59,7 @@ song_plays AS (
         ) AS listening_minutes
     FROM joined_data
     GROUP BY
+        replay_year,
         track_persistent_id,
         title,
         artist_name,
@@ -65,13 +69,14 @@ song_plays AS (
 
 ranked_songs AS (
     SELECT
+        replay_year,
         title,
         artist_name,
         album_name,
         duration_min,
         play_count,
         ROUND(listening_minutes, 0) AS listening_minutes,
-        RANK() OVER (ORDER BY play_count DESC) AS rank
+        RANK() OVER (PARTITION BY replay_year ORDER BY play_count DESC) AS rank
     FROM song_plays
     WHERE play_count > 0
 ),
@@ -81,4 +86,6 @@ final AS (
 )
 
 SELECT * FROM final
-ORDER BY rank
+ORDER BY
+    replay_year,
+    rank
