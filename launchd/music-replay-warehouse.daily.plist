@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  毎日 23:00 に scripts/daily_snapshot.sh を実行する LaunchAgent のひな形。
+  __PROJECT_DIR__ は launchd/install.sh がこのリポジトリの絶対パスに置き換える。
+  スリープ中で実行できなかった回は、次に起きたときに 1 回だけ実行される。
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.music-replay-warehouse.daily</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>__PROJECT_DIR__/scripts/daily_snapshot.sh</string>
+    </array>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>23</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__PROJECT_DIR__/logs/daily_snapshot.log</string>
+    <key>StandardErrorPath</key>
+    <string>__PROJECT_DIR__/logs/daily_snapshot.log</string>
+</dict>
+</plist>

@@ -23,10 +23,15 @@ def parse_csv_library(csv_path: str) -> tuple[datetime, list[dict]]:
             # 最初の行からスナップショット日時を取得
             if snapshot_date is None:
                 try:
-                    snapshot_date = datetime.fromisoformat(row['snapshot_date'].replace('Z', '+00:00'))
+                    # CSV は UTC。日付は Mac のローカル時刻（JST）で切る
+                    snapshot_date = datetime.fromisoformat(row['snapshot_date'].replace('Z', '+00:00')).astimezone()
                 except (KeyError, ValueError):
                     print("Warning: snapshot_dateのパースに失敗しました。現在時刻を使用します。")
                     snapshot_date = datetime.now()
+
+            # ITLibrary はホームビデオやブックも返すが、Music Library XML には曲しか入らないのでそろえる
+            if row.get('kind') and row['kind'] != 'Song':
+                continue
 
             tracks.append({
                 'persistent_id': row.get('persistent_id', ''),
@@ -47,7 +52,8 @@ def parse_csv_library(csv_path: str) -> tuple[datetime, list[dict]]:
                 'play_date_utc': datetime.fromisoformat(row['last_played_date'].replace('Z', '+00:00')) if row.get('last_played_date') else None,
                 'skip_count': int(row['skip_count']) if row.get('skip_count') else 0,
                 'skip_date': datetime.fromisoformat(row['skip_date'].replace('Z', '+00:00')) if row.get('skip_date') else None,
-                'rating': int(row['rating']) if row.get('rating') else None,
+                # XML は未評価の曲に Rating を持たないので、0 は NULL にそろえる
+                'rating': int(row['rating']) if row.get('rating') and row['rating'] != '0' else None,
                 'loved': row.get('loved', '').lower() == 'true',
                 'location': row.get('location', '') or None,
             })

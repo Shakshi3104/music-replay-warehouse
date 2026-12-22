@@ -24,3 +24,6 @@ venv/
 
 # Generated cards
 output/
+
+# スナップショットはコミットしない（既にコミット済みの XML は CI 用に残す）
+data/snapshots/
