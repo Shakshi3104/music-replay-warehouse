@@ -9,6 +9,7 @@ on:
     paths:
       - "models/**"
       - "dbt_project.yml"
+      - "seeds/**"
       - "data/snapshots/**"
       - "scripts/**"
       - ".github/workflows/okf_catalog.yml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "models/**"
       - "dbt_project.yml"
+      - "seeds/**"
       - "data/snapshots/**"
       - "scripts/**"
       - ".github/workflows/okf_catalog.yml"
@@ -43,6 +45,10 @@ jobs:
           for xml in data/snapshots/*/music-library.xml; do
             python3 scripts/load_xml_snapshot.py "$xml"
           done
+
+      # silver_tracks が artist_aliases などの seed を参照するので、先に読み込む
+      - name: Load seeds
+        run: dbt seed --profiles-dir .
 
       - name: Build models
         run: dbt run --profiles-dir .

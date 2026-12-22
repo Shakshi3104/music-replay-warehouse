@@ -74,6 +74,28 @@ SELECT * FROM platinum_top_artists LIMIT 20;
 SELECT * FROM platinum_top_albums LIMIT 20;
 ```
 
+## 毎日のスナップショット取得（launchd）
+
+[music-library-exporter-swift](https://github.com/Shakshi3104/music-library-exporter-swift) で Music.app のライブラリを CSV に書き出し、DuckDB への読み込みと `dbt run` までを毎日 23:00 に実行する。Music.app を開いて手でエクスポートする必要はない。
+
+```bash
+# 1. エクスポーターをこのリポジトリの隣に置いてビルドする
+git clone https://github.com/Shakshi3104/music-library-exporter-swift.git ../music-library-exporter-swift
+(cd ../music-library-exporter-swift && swift build -c release)
+
+# 2. 手で 1 回動かして確かめる
+scripts/daily_snapshot.sh
+
+# 3. LaunchAgent として登録する
+launchd/install.sh
+```
+
+- 書き出した CSV は `data/snapshots/YYYY-MM-DD/music-library.csv` に置く。スナップショットはコミットしない（`.gitignore` 済み）
+- CSV のうち曲（kind が `Song`）だけを読み込む。Music Library XML と同じ範囲にそろえるため
+- ログは `logs/daily_snapshot.log`
+- `.env` で設定を変えられる: `EXPORTER_BIN`（エクスポーターのパス）、`SYNC_MUSIC_APP=1`（書き出し前に Music.app を裏で起動し、iPhone での再生回数の同期を待つ）
+- 解除: `launchctl bootout "gui/$(id -u)/local.music-replay-warehouse.daily"`
+
 ## データカタログ（OKF）
 
 dbt の yml に書いた description と、実際のテーブルの型から、[OKF（Open Knowledge Format）](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) v0.2 のデータカタログを生成できる。1モデルが1つの Markdown ファイルになる。
