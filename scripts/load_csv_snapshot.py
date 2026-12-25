@@ -8,8 +8,19 @@ import sys
 import csv
 import duckdb
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 import argparse
+
+
+def parse_utc(value: str | None) -> datetime | None:
+    """ISO 8601 の日時を、タイムゾーンなしの UTC にする
+
+    タイムゾーン付きのまま TIMESTAMP 列に入れると、DuckDB がローカル時刻に変換してしまう。
+    XML の日時（タイムゾーンなしの UTC）とそろえる。
+    """
+    if not value:
+        return None
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def parse_csv_library(csv_path: str) -> tuple[datetime, list[dict]]:
@@ -47,11 +58,11 @@ def parse_csv_library(csv_path: str) -> tuple[datetime, list[dict]]:
                 'track_number': int(row['track_number']) if row.get('track_number') else None,
                 'track_count': int(row['track_count']) if row.get('track_count') else None,
                 'year': int(row['year']) if row.get('year') else None,
-                'date_added': datetime.fromisoformat(row['date_added'].replace('Z', '+00:00')) if row.get('date_added') else None,
+                'date_added': parse_utc(row.get('date_added')),
                 'play_count': int(row['play_count']) if row.get('play_count') else 0,
-                'play_date_utc': datetime.fromisoformat(row['last_played_date'].replace('Z', '+00:00')) if row.get('last_played_date') else None,
+                'play_date_utc': parse_utc(row.get('last_played_date')),
                 'skip_count': int(row['skip_count']) if row.get('skip_count') else 0,
-                'skip_date': datetime.fromisoformat(row['skip_date'].replace('Z', '+00:00')) if row.get('skip_date') else None,
+                'skip_date': parse_utc(row.get('skip_date')),
                 # XML は未評価の曲に Rating を持たないので、0 は NULL にそろえる
                 'rating': int(row['rating']) if row.get('rating') and row['rating'] != '0' else None,
                 'loved': row.get('loved', '').lower() == 'true',
